@@ -12,9 +12,6 @@ const (
 	CHUNKS = 8
 )
 
-var wg sync.WaitGroup
-var mu sync.Mutex
-
 // generateRandomElements generates random elements.
 func generateRandomElements(size int) []int {
 	// ваш код здесь
@@ -22,10 +19,12 @@ func generateRandomElements(size int) []int {
 		return make([]int, 0)
 	}
 
-	rnd := rand.NewSource(time.Now().Unix())
-	data := make([]int, 0, size)
+	source := rand.NewSource(time.Now().Unix())
+	rnd := rand.New(source)
+
+	data := make([]int, size)
 	for i := 0; i < size; i++ {
-		data = append(data, int(rnd.Int63()))
+		data[i] = rnd.Int()
 	}
 
 	return data
@@ -51,7 +50,9 @@ func maximum(data []int) int {
 // maxChunks returns the maximum number of elements in a chunks.
 func maxChunks(data []int) int {
 	// ваш код здесь
-	maxSlice := make([]int, 0, CHUNKS)
+	var wg sync.WaitGroup
+
+	maxSlice := make([]int, CHUNKS)
 	chunkLen := len(data) / CHUNKS
 
 	if chunkLen == 0 {
@@ -64,14 +65,12 @@ func maxChunks(data []int) int {
 		chunk := data[index : index+chunkLen]
 
 		if i == CHUNKS-1 {
-			chunk = append(chunk, data[index+chunkLen:]...)
+			chunk = data[index:]
 		}
 
 		go func(chunk []int) {
 			defer wg.Done()
-			mu.Lock()
-			maxSlice = append(maxSlice, maximum(chunk))
-			mu.Unlock()
+			maxSlice[i] = maximum(chunk)
 		}(chunk)
 	}
 	wg.Wait()
